@@ -2,8 +2,9 @@
 
 require 'spec_helper_acceptance'
 
-# EL containers have no /dev/console, so rc-local.service (StandardOutput=tty) can't start
-describe 'rclocal', unless: fact('os.family') == 'RedHat' do
+describe 'rclocal' do
+  config_file = (fact('os.family') == 'RedHat') ? '/etc/rc.d/rc.local' : '/etc/rc.local'
+
   it_behaves_like 'an idempotent resource' do
     let(:manifest) do
       <<~PUPPET
@@ -17,7 +18,7 @@ describe 'rclocal', unless: fact('os.family') == 'RedHat' do
     end
   end
 
-  describe file('/etc/rc.local') do
+  describe file(config_file) do
     it { is_expected.to be_file }
     it { is_expected.to be_mode 755 }
     its(:content) { is_expected.to match %r{/etc/rc\.local\.d/\$command} }
@@ -34,7 +35,7 @@ describe 'rclocal', unless: fact('os.family') == 'RedHat' do
   end
 
   describe file('/etc/systemd/system/rc-local.service') do
-    its(:content) { is_expected.to match %r{^ ExecStart=/etc/rc\.local start$} }
+    its(:content) { is_expected.to match %r{^ ExecStart=/etc/(rc\.d/)?rc\.local start$} }
   end
 
   describe service('rc-local') do
